@@ -569,7 +569,8 @@ AppManager.prototype.getAppPaths = function (callback) {
     // glob@9.x requires options object with extglob enabled for @(pattern) syntax
     var globOptions = { 
         nocase: true,     // Case-insensitive matching
-        extglob: true     // Enable extended glob patterns like @(*.zip|*.fma)
+        extglob: true,    // Enable extended glob patterns like @(*.zip|*.fma)
+        windowsPathsNoEscape: true // LOCAL TEST PATCH: Windows paths use backslashes
     };
 
     // glob@9.x returns promises - use promise-based approach

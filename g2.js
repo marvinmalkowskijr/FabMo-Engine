@@ -5,7 +5,19 @@
  * between the host and a g2 motion conroller.  Other objects and functions are
  * defined here as well to support this capability.
  */
-const { SerialPort } = require("serialport");
+const { SerialPort: RealSerialPort } = require("serialport");
+// LOCAL TEST PATCH: a port path starting with "fake" uses the software G2 in fake_g2.js.
+var fakeG2 = require("./fake_g2");
+function SerialPort(opts) {
+    return fakeG2.isFakePath(opts && opts.path) ? new fakeG2.FakeSerialPort(opts) : new RealSerialPort(opts);
+}
+function accessPort(p, mode, cb) {
+    if (fakeG2.isFakePath(p)) {
+        return setImmediate(cb, null);
+    }
+    return require("fs").access(p, mode, cb);
+}
+
 var fs = require("fs");
 var events = require("events");
 var async = require("async");
@@ -856,7 +868,7 @@ G2.prototype.reconnect = function (opts) {
         );
 
         // Check if the serial device exists before trying to open it
-        fs.access(that._serialPath, fs.constants.R_OK | fs.constants.W_OK, function (err) {
+        accessPort(that._serialPath, fs.constants.R_OK | fs.constants.W_OK, function (err) {
             if (err) {
                 log.warn("Serial device " + that._serialPath + " not available yet: " + err.code);
                 maybeEscalate(elapsed);
@@ -1125,7 +1137,7 @@ G2.prototype._startDeviceWatch = function () {
             that._stopDeviceWatch();
             return;
         }
-        fs.access(that._serialPath, fs.constants.R_OK | fs.constants.W_OK, function (err) {
+        accessPort(that._serialPath, fs.constants.R_OK | fs.constants.W_OK, function (err) {
             if (err || !that._disconnected || that._reconnecting) {
                 return;
             }

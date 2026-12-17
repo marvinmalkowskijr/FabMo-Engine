@@ -888,6 +888,11 @@ Engine.prototype.start = function (callback) {
                     machine_id,
                     // eslint-disable-next-line no-unused-vars
                     function (err, nm) {
+                        // LOCAL TEST PATCH: no network manager exists for Windows; skip instead of crashing.
+                        if (err || !nm) {
+                            log.warn("No network manager for this platform; skipping network setup.");
+                            return callback(null);
+                        }
                         this.networkManager = nm;
                         this.networkManager.on(
                             "network",
